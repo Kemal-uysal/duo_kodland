@@ -1,0 +1,103 @@
+import random
+import speech_recognition as sr
+import sounddevice as sd
+from scipy.io.wavfile import write
+import time
+
+# 🎯 Orijinal kelimeler
+kelimeler = {
+    "kolay": {
+        "kedi": "cat",
+        "köpek": "dog",
+        "elma": "apple",
+        "süt": "milk",
+        "güneş": "sun"
+    },
+    "orta": {
+        "muz": "banana",
+        "okul": "school",
+        "arkadaş": "friend",
+        "pencere": "window",
+        "sarı": "yellow"
+    },
+    "zor": {
+        "teknoloji": "technology",
+        "üniversite": "university",
+        "bilgi": "information",
+        "telaffuz": "pronunciation",
+        "hayal gücü": "imagination"
+    }
+}
+
+recognizer = sr.Recognizer()
+
+# 🎤 Ses alma
+def sesi_al():
+    fs = 44100
+    duration = 3
+
+    print("🎤 3 saniye konuş...")
+    recording = sd.rec(int(duration * fs), samplerate=fs, channels=1)
+    sd.wait()
+
+    # float → int16 fix
+    recording = (recording * 32767).astype("int16")
+
+    write("kayit.wav", fs, recording)
+
+    with sr.AudioFile("kayit.wav") as source:
+        audio = recognizer.record(source)
+
+    try:
+        text = recognizer.recognize_google(audio, language="en-US")
+        return text.lower()
+    except:
+        return ""
+
+# 🎮 Oyun
+def oyun():
+    print("🎮 İngilizce Konuşma Oyunu")
+    print("Seviye seç: kolay / orta / zor")
+
+    seviye = input("👉 Seçim: ").lower()
+
+    if seviye not in kelimeler:
+        print("❌ Geçersiz seviye!")
+        return
+
+    skor = 0
+    hata = 0
+
+    print("\n🚀 Oyun başlıyor! 3 hata hakkın var.\n")
+
+    while hata < 3:
+        turkce, ingilizce = random.choice(list(kelimeler[seviye].items()))
+
+        print(f"📢 Kelime: {turkce}")
+        print("👉 İngilizcesini söyle!")
+
+        cevap = sesi_al()
+
+        if cevap == "":
+            print("⚠️ Ses algılanamadı! Tekrar dene.")
+            continue
+
+        print(f"📝 Algılanan: {cevap}")
+
+        if cevap == ingilizce:
+            print("✅ Doğru! +1 puan\n")
+            skor += 1
+        else:
+            print(f"❌ Yanlış! Doğru cevap: {ingilizce}\n")
+            hata += 1
+
+        print(f"⭐ Skor: {skor} | ❌ Hata: {hata}/3\n")
+
+        print("⏳ Sonraki soru geliyor...")
+        time.sleep(3)
+
+    print("💀 Oyun bitti!")
+    print(f"🏆 Final skorun: {skor}")
+
+# 🚀 başlat
+oyun()
